@@ -1,27 +1,29 @@
 import { useEffect, useState } from "react";
 import { apiRequest } from "../lib/api";
 import PostCard from "../components/PostCard";
+import CreatePost from "./CreatePost"; // ✅ IMPORT ADDED
 
 export default function Feed() {
   const [posts, setPosts] = useState([]);
   const [error, setError] = useState("");
   const token = localStorage.getItem("token");
+  const currentUserId = localStorage.getItem("userId"); // ✅ ADD THIS
+
+  // ✅ MOVE loadFeed OUTSIDE useEffect
+  const loadFeed = async () => {
+    const data = await apiRequest("/api/posts/feed", "GET", null, token);
+
+    if (Array.isArray(data)) {
+      setPosts(data);
+    } else {
+      setError(data.message || "Failed to load feed");
+    }
+  };
 
   useEffect(() => {
-    async function loadFeed() {
-      const data = await apiRequest("/api/posts/feed", "GET", null, token);
-
-      if (Array.isArray(data)) {
-        setPosts(data);
-      } else {
-        setError(data.message || "Failed to load feed");
-      }
-    }
-
     loadFeed();
   }, [token]);
 
-  // like
   const likePost = async (id) => {
     const updatedPost = await apiRequest(
       `/api/posts/like/${id}`,
@@ -33,7 +35,6 @@ export default function Feed() {
     setPosts((prev) => prev.map((p) => (p._id === id ? updatedPost : p)));
   };
 
-  // comment
   const commentPost = async (id, text) => {
     const updatedPost = await apiRequest(
       `/api/posts/comment/${id}`,
@@ -45,12 +46,9 @@ export default function Feed() {
     setPosts((prev) => prev.map((p) => (p._id === id ? updatedPost : p)));
   };
 
-  // follow
   const followUser = async (userId) => {
     await apiRequest(`/api/users/follow/${userId}`, "POST", null, token);
-
-    const data = await apiRequest("/api/posts/feed", "GET", null, token);
-    setPosts(data);
+    loadFeed();
   };
 
   if (error) {
@@ -67,6 +65,7 @@ export default function Feed() {
         <PostCard
           key={post._id}
           post={post}
+          currentUserId={currentUserId} // ✅ VERY IMPORTANT
           onLike={likePost}
           onComment={commentPost}
           onFollow={followUser}

@@ -1,10 +1,15 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { FiHeart, FiMessageCircle } from "react-icons/fi";
+import { FaHeart } from "react-icons/fa";
 
 export default function PostCard({ post, onLike, onComment, onFollow }) {
   const [showComments, setShowComments] = useState(false);
   const [commentText, setCommentText] = useState("");
+
+  const userId = localStorage.getItem("userId"); // OPTIONAL
+  const isLiked = post.likes.includes(userId);
 
   const handleComment = () => {
     if (!commentText) return;
@@ -13,10 +18,10 @@ export default function PostCard({ post, onLike, onComment, onFollow }) {
   };
 
   return (
-    <div className="border rounded-lg bg-white">
-      {/* User info and Follow */}
+    <div className="border rounded-md bg-white">
+      {/* USER + FOLLOW */}
       <div className="flex justify-between items-center px-4 py-2 border-b">
-        <p className="font-medium text-sm">{post.user?.username || "User"}</p>
+        <p className="font-medium text-sm">{post.user?.username}</p>
 
         <Button
           size="sm"
@@ -27,32 +32,30 @@ export default function PostCard({ post, onLike, onComment, onFollow }) {
         </Button>
       </div>
 
-      {/* Post image */}
-      <img src={post.imageUrl} alt="post" className="w-full" />
+      {/* IMAGE */}
+      <img src={post.imageUrl} alt="post" className="w-full object-cover" />
 
-      <div className="p-4 space-y-3">
-        <p className="font-medium">{post.caption}</p>
+      {/* ACTIONS */}
+      <div className="px-4 pt-3 space-y-2">
+        <div className="flex gap-4 text-xl">
+          <button onClick={() => onLike(post._id)}>
+            {isLiked ? <FaHeart className="text-red-500" /> : <FiHeart />}
+          </button>
 
-        <p className="text-sm text-gray-600">{post.likes.length} likes</p>
-
-        <div className="flex gap-3">
-          <Button size="sm" variant="ghost" onClick={() => onLike(post._id)}>
-            ❤️ Like
-          </Button>
-
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => setShowComments(!showComments)}
-          >
-            💬 Comments
-          </Button>
+          <button onClick={() => setShowComments(!showComments)}>
+            <FiMessageCircle />
+          </button>
         </div>
 
+        <p className="text-sm font-semibold">{post.likes.length} likes</p>
+
+        <p className="text-sm">{post.caption}</p>
+
+        {/* COMMENTS */}
         {showComments && (
-          <div className="space-y-2">
+          <div className="space-y-2 mt-2">
             {post.comments.map((c) => (
-              <p key={c._id} className="text-sm">
+              <p key={c._id} className="text-xs text-gray-600">
                 {c.text}
               </p>
             ))}

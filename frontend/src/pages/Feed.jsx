@@ -58,7 +58,7 @@ export default function Feed() {
   }
 
   return (
-    <div className="max-w-xl mx-auto mt-6 space-y-6">
+    <div className="max-w-[470px] mx-auto py-6 space-y-6">
       {posts.length === 0 && (
         <p className="text-center text-gray-500">No posts yet</p>
       )}

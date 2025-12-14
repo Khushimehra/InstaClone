@@ -16,15 +16,20 @@ export default function App() {
     setToken(null);
   };
 
+  // 🔐 NOT LOGGED IN → LOGIN / SIGNUP ONLY
   if (!token) {
     return (
-      <div className="space-y-6">
-        <Signup />
-        <Login setToken={setToken} />
-      </div>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<Login setToken={setToken} />} />
+          <Route path="/signup" element={<Signup />} />
+          <Route path="*" element={<Navigate to="/" />} />
+        </Routes>
+      </BrowserRouter>
     );
   }
 
+  // ✅ LOGGED IN → FEED / PROFILE
   return (
     <BrowserRouter>
       <Navbar onLogout={logout} />
@@ -34,14 +39,11 @@ export default function App() {
           path="/"
           element={
             <>
-              <CreatePost />
               <Feed />
             </>
           }
         />
-
         <Route path="/profile" element={<Profile />} />
-
         <Route path="*" element={<Navigate to="/" />} />
       </Routes>
     </BrowserRouter>

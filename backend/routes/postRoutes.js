@@ -5,22 +5,28 @@ const User = require("../models/User");
 
 const router = express.Router();
 
-// CREATE POST
+// create post
 router.post("/create", authMiddleware, async (req, res) => {
   const { imageUrl, caption } = req.body;
 
-  const newPost = new Post({
+  if (!imageUrl || !caption) {
+    return res.status(400).json({
+      message: "Image URL and caption are required",
+    });
+  }
+
+  const post = new Post({
     imageUrl,
     caption,
     user: req.user.id,
   });
 
-  await newPost.save();
+  await post.save();
 
   res.json({ message: "Post created successfully" });
 });
 
-// LIKE and UNLIKE POST
+// like and unlike post
 router.post("/like/:id", authMiddleware, async (req, res) => {
   const postId = req.params.id;
   const userId = req.user.id;
@@ -44,7 +50,7 @@ router.post("/like/:id", authMiddleware, async (req, res) => {
   }
 });
 
-// ADD COMMENT TO POST
+// add comment
 router.post("/comment/:id", authMiddleware, async (req, res) => {
   const postId = req.params.id;
   const userId = req.user.id;
@@ -66,7 +72,7 @@ router.post("/comment/:id", authMiddleware, async (req, res) => {
   res.json({ message: "Comment added" });
 });
 
-// FEED
+// feed
 router.get("/feed", authMiddleware, async (req, res) => {
   const currentUserId = req.user.id;
 

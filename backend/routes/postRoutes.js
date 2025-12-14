@@ -1,6 +1,7 @@
 const express = require("express");
 const Post = require("../models/Post");
 const authMiddleware = require("../middleware/authMiddleware");
+const User = require("../models/User");
 
 const router = express.Router();
 
@@ -63,6 +64,21 @@ router.post("/comment/:id", authMiddleware, async (req, res) => {
   await post.save();
 
   res.json({ message: "Comment added" });
+});
+
+// FEED
+router.get("/feed", authMiddleware, async (req, res) => {
+  const currentUserId = req.user.id;
+
+  // find logged-in user
+  const currentUser = await User.findById(currentUserId);
+
+  // get posts from users the current user follows
+  const posts = await Post.find({
+    user: { $in: currentUser.following },
+  });
+
+  res.json(posts);
 });
 
 module.exports = router;

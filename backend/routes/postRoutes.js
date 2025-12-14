@@ -1,7 +1,7 @@
 const express = require("express");
 const Post = require("../models/Post");
-const authMiddleware = require("../middleware/authMiddleware");
 const User = require("../models/User");
+const authMiddleware = require("../middleware/authMiddleware");
 
 const router = express.Router();
 
@@ -18,18 +18,17 @@ router.post("/create", authMiddleware, async (req, res) => {
   const post = new Post({
     imageUrl,
     caption,
-    user: req.user.id,
+    user: req.user.userId,
   });
 
   await post.save();
-
   res.json({ message: "Post created successfully" });
 });
 
-// like and unlike post
+// like / unlike post
 router.post("/like/:id", authMiddleware, async (req, res) => {
   const postId = req.params.id;
-  const userId = req.user.id;
+  const userId = req.user.userId;
 
   const post = await Post.findById(postId);
 
@@ -38,22 +37,20 @@ router.post("/like/:id", authMiddleware, async (req, res) => {
   }
 
   if (post.likes.includes(userId)) {
-    // unlike
     post.likes = post.likes.filter((id) => id.toString() !== userId);
     await post.save();
-    return res.json({ message: "Post unliked" });
+    return res.json(post);
   } else {
-    // like
     post.likes.push(userId);
     await post.save();
-    return res.json({ message: "Post liked" });
+    return res.json(post);
   }
 });
 
 // add comment
 router.post("/comment/:id", authMiddleware, async (req, res) => {
   const postId = req.params.id;
-  const userId = req.user.id;
+  const userId = req.user.userId;
   const { text } = req.body;
 
   const post = await Post.findById(postId);
@@ -64,27 +61,35 @@ router.post("/comment/:id", authMiddleware, async (req, res) => {
 
   post.comments.push({
     user: userId,
-    text: text,
+    text,
   });
 
   await post.save();
-
-  res.json({ message: "Comment added" });
+  res.json(post);
 });
 
 // feed
 router.get("/feed", authMiddleware, async (req, res) => {
-  const currentUserId = req.user.id;
+  try {
+    const currentUserId = req.user.userId;
 
-  // find logged-in user
-  const currentUser = await User.findById(currentUserId);
+    const currentUser = await User.findById(currentUserId);
 
-  // get posts from users the current user follows
-  const posts = await Post.find({
-    user: { $in: currentUser.following },
-  });
+    if (!currentUser) {
+      return res.status(404).json({ message: "User not found" });
+    }
 
-  res.json(posts);
+    const posts = await Post.find({
+      user: { $in: [...currentUser.following, currentUserId] },
+    })
+      .populate("user", "username")
+      .sort({ createdAt: -1 });
+
+    res.json(posts);
+  } catch (error) {
+    console.error("FEED ERROR:", error);
+    res.status(500).json({ message: "Failed to load feed" });
+  }
 });
 
 module.exports = router;

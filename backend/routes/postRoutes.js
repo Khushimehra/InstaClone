@@ -43,4 +43,26 @@ router.post("/like/:id", authMiddleware, async (req, res) => {
   }
 });
 
+// ADD COMMENT TO POST
+router.post("/comment/:id", authMiddleware, async (req, res) => {
+  const postId = req.params.id;
+  const userId = req.user.id;
+  const { text } = req.body;
+
+  const post = await Post.findById(postId);
+
+  if (!post) {
+    return res.json({ message: "Post not found" });
+  }
+
+  post.comments.push({
+    user: userId,
+    text: text,
+  });
+
+  await post.save();
+
+  res.json({ message: "Comment added" });
+});
+
 module.exports = router;

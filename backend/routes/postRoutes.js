@@ -19,4 +19,28 @@ router.post("/create", authMiddleware, async (req, res) => {
   res.json({ message: "Post created successfully" });
 });
 
+// LIKE and UNLIKE POST
+router.post("/like/:id", authMiddleware, async (req, res) => {
+  const postId = req.params.id;
+  const userId = req.user.id;
+
+  const post = await Post.findById(postId);
+
+  if (!post) {
+    return res.json({ message: "Post not found" });
+  }
+
+  if (post.likes.includes(userId)) {
+    // unlike
+    post.likes = post.likes.filter((id) => id.toString() !== userId);
+    await post.save();
+    return res.json({ message: "Post unliked" });
+  } else {
+    // like
+    post.likes.push(userId);
+    await post.save();
+    return res.json({ message: "Post liked" });
+  }
+});
+
 module.exports = router;
